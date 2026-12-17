@@ -1,0 +1,6 @@
+test set,GIN + PPO (proposed),MLP + PPO,GIN + BC,w/o machine edges,v1 (fixed-scale),best rule,GIN+PPO ms/inst,CP-SAT s/inst
+6x6,8.7,6.7,9.7,8.6,9.8,14.2 (MOR),3.4,0.0
+10x10,17.0,13.8,20.2,17.3,28.2,21.6 (MWKR),18.4,0.1
+15x15,28.0,18.3,37.1,29.4,125.8,26.0 (MOR),94.0,15.3
+20x15,33.4,19.7,49.1,37.6,186.6,27.8 (MOR),180.3,18.1
+Taillard 15x15,27.6,18.9,34.5,30.2,132.1,26.8 (MOR),88.7,42.7

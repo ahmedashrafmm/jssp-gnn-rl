@@ -625,7 +625,40 @@ HEADLINE.to_csv(RES / "headline.csv")
 HEADLINE
 
 # %% [markdown]
-# DISCUSSION_PLACEHOLDER
+# ### Findings (all numbers from the tables above; 5 seeds; policies trained on 6×6 only)
+#
+# **RQ1 — GIN + PPO vs. dispatching rules.** The proposed policy beats the best rule clearly where it was trained and one
+# size above: 8.7 % vs. 14.2 % gap on 6×6 (wins on 66 % of instances, Wilcoxon p < 0.001) and 17.0 % vs. 21.6 % on 10×10
+# (76 % wins, p < 0.001). On 15×15 and 20×15 it falls slightly behind the best rule (28.0 % vs. 26.0 %, 33.4 % vs. 27.8 %);
+# on the Taillard benchmarks the difference is not significant (27.6 % vs. 26.8 %, p = 0.70).
+#
+# **RQ2 — what each component contributes.**
+# * *RL vs. imitation:* GIN + PPO beats the same network trained by behaviour cloning of optimal schedules on every size
+#   (e.g. 28.0 % vs. 37.1 % on 15×15, 98 % wins) — imitating optimal dispatch orders generalises worse than learning from
+#   the makespan reward (compounding errors once the policy leaves the expert's states).
+# * *GNN vs. no GNN:* **the MLP + PPO baseline is the best learned method everywhere** (6.7 % → 19.7 % gap) and beats the
+#   GIN on every test set. With good job-level features (remaining work and operations), message passing over the
+#   disjunctive graph did not add value in this setting — a negative result we report as is.
+# * *Machine edges (ablation):* removing them changes little on small instances (8.6 % vs. 8.7 %) and costs 1–4 points on
+#   large ones (29.4 % vs. 28.0 % on 15×15, 37.6 % vs. 33.4 % on 20×15).
+# * *Feature normalisation:* the first version (v1, fixed time scale) collapsed outside the training size (126 % gap on 15×15
+#   with huge seed variance). Instance-normalised features + job features fixed this (28.0 %). An exploratory single-seed
+#   check (`results/exploratory_feature_check.txt`) shows the job features account for most of the gain.
+#
+# **RQ3 — size generalisation.** All final learned policies degrade gracefully from 6×6 to 20×15; the MLP stays within 20 %
+# of the reference on every size, beating the best rule by 6–8 points on large instances.
+#
+# **RQ4 — robustness and cost.** Under 1–5 unseen machine-unavailability windows the ranking is unchanged and no method
+# degrades (gaps to the clairvoyant CP-SAT stay 12–17 % for the PPO policies vs. 18–21 % for the best rules).
+# Learned policies need 3–180 ms per instance (batched, GPU) vs. 15–43 s for CP-SAT on 15×15 instances; rules are 2–35 ms.
+#
+# **Limitations.** Synthetic uniform instances only; single training size (6×6); a simplified environment (append-only
+# placement, no left-shift insertion); hyper-parameters tuned only for GIN + PPO and on one seed; CP-SAT references on
+# 15×15/20×15 are near-optimal (1.5–3.7 % from its bound), not proven optimal. The GIN + PPO combination itself is not new
+# (Zhang et al., NeurIPS 2020).
+#
+# **Next steps.** Deeper GNNs or virtual nodes to aggregate whole job chains; training on mixed sizes; Giffler–Thompson
+# action masking for the agent (+~1 % in our tuning); flexible job shops and stochastic processing times.
 
 # %% [markdown]
 # ## 12. Reproducibility record

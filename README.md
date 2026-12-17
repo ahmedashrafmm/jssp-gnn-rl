@@ -15,6 +15,29 @@ machine-unavailability windows, against dispatching rules, an MLP+PPO agent (no 
 (no RL), an ablation without machine edges, and the OR-Tools CP-SAT solver.
 
 <!-- RESULTS -->
+## Results
+
+Optimality gap (%) to the CP-SAT reference (proven optimal on 6×6/10×10, best found in 20 s on 15×15/20×15) or to the known optimum (Taillard); learned methods: mean ± std over 5 seeds; all policies trained on 6×6 only.
+
+| Method | 6x6 | 10x10 | 15x15 | 20x15 | Taillard 15x15 |
+|---|---|---|---|---|---|
+| GIN + PPO (proposed) | 8.7 ± 0.6 | 17.0 ± 1.1 | 28.0 ± 3.7 | 33.4 ± 4.9 | 27.6 ± 3.6 |
+| MLP + PPO (no GNN) | 6.7 ± 0.2 | 13.8 ± 1.1 | 18.3 ± 1.8 | 19.7 ± 2.7 | 18.9 ± 1.6 |
+| GIN + BC (no RL) | 9.7 ± 0.9 | 20.2 ± 1.1 | 37.1 ± 2.1 | 49.1 ± 4.0 | 34.5 ± 2.3 |
+| GIN + PPO w/o machine edges | 8.6 ± 0.4 | 17.3 ± 1.7 | 29.4 ± 4.3 | 37.6 ± 5.8 | 30.2 ± 5.4 |
+| GIN + PPO v1 (fixed-scale features) | 9.8 ± 1.0 | 28.2 ± 6.9 | 125.8 ± 81.1 | 186.6 ± 135.0 | 132.1 ± 85.4 |
+| MWKR rule | 16.2 | 21.6 | 27.0 | 28.5 | 26.9 |
+| MOR rule | 14.2 | 22.0 | 26.0 | 27.8 | 26.8 |
+| FIFO rule | 20.6 | 30.2 | 37.4 | 42.8 | 34.9 |
+| SPT rule | 48.2 | 57.4 | 64.7 | 68.8 | 58.4 |
+| CP-SAT solver | 0.0 | 0.0 | 0.0 | 0.0 | 0.1 |
+
+Full tables, statistical tests, robustness and run times: `results/` and the executed notebook. Figures: `figures/`.
+
+![Gap by test set](figures/fig_gap_by_size.png)
+
+![Gantt charts](figures/fig_gantt.png)
+<!-- /RESULTS -->
 
 ## Repository layout
 
