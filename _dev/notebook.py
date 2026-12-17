@@ -19,6 +19,13 @@
 # configuration). On Google Colab: upload the repository (or `git clone` it), `%pip install -r requirements.txt`, run all.
 
 # %% [markdown]
+# ### Contents
+# 0. Setup · 1. Problem instances · 2. Environment (MDP on the disjunctive graph) · 3. Baselines (rules, CP-SAT) ·
+# 4. Models (GIN, MLP) · 5. Training code (PPO, behaviour cloning) · 6. Experimental configuration ·
+# 7. Training all methods (5 seeds) · 8. Results on unseen test sets · 9. Robustness (machine unavailability) ·
+# 10. Figures · 11. Key findings & discussion · 12. Reproducibility record
+
+# %% [markdown]
 # ## 0. Setup
 
 # %%
@@ -196,8 +203,61 @@ print("baseline checks passed")
 #
 # **Ablation — GIN + PPO without machine edges.** The graph keeps only the static precedence edges, so the encoder
 # cannot see which operations have been sequenced on the same machine.
+#
+# **Feature normalisation (v1 → final).** Our first version (v1, kept in all tables) used L2D-style features with a
+# *fixed* time scale (completion-time bounds / 1000). It worked on 6×6 but collapsed on larger instances, because the
+# feature values grow with instance size and sum aggregation amplifies the shift. The final models therefore divide
+# all times by the instance's own trivial makespan lower bound (max job length, max machine load) and durations by the
+# largest duration — making features size- and scale-invariant (unit-tested) — and the actor additionally receives
+# each job's remaining work and remaining operations (which a 3-layer GIN cannot aggregate along a 15-operation job).
 
 # %% lib:models
+
+# %%
+# Architecture diagram of the proposed GIN + PPO policy
+from matplotlib.patches import FancyBboxPatch
+
+fig, ax = plt.subplots(figsize=(12, 4.8))
+ax.set_xlim(0, 12.2); ax.set_ylim(0, 4.8); ax.set_axis_off(); ax.grid(False)
+BLUE, ORANGE, AQUA, YELLOW = SERIES[0], SERIES[1], SERIES[2], SERIES[3]
+
+
+def _box(x, y, w, h, text, color, sub=None):
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.12",
+                                fc=color + "22", ec=color, lw=1.8))
+    ax.text(x + w / 2, y + h / 2 + (0.13 if sub else 0), text, ha="center", va="center", fontsize=10,
+            fontweight="bold", color=INK)
+    if sub:
+        ax.text(x + w / 2, y + h / 2 - 0.2, sub, ha="center", va="center", fontsize=8, color=INK2)
+
+
+def _arrow(x1, y1, x2, y2, color=INK2, style="arc3,rad=0"):
+    ax.annotate("", xy=(x2, y2), xytext=(x1, y1),
+                arrowprops=dict(arrowstyle="-|>", color=color, lw=1.5, connectionstyle=style))
+
+
+_box(0.1, 2.3, 2.1, 1.3, "State graph", BLUE, "N = J·M operation nodes\nfeatures [C_LB, done, p]")
+_box(2.65, 2.3, 1.9, 1.3, "GIN × 3", BLUE, "DenseGINConv\nsum aggr., H = 64")
+_box(5.0, 3.15, 1.9, 0.9, "Candidate\nembeddings h_v", AQUA)
+_box(5.0, 1.8, 1.9, 0.9, "Graph emb. g\n(mean pool)", AQUA)
+_box(7.35, 3.15, 2.0, 0.9, "Actor MLP\n[h_v ‖ g] → score", ORANGE)
+_box(7.35, 1.8, 2.0, 0.9, "Critic MLP\ng → V(s)", ORANGE)
+_box(9.8, 3.15, 2.2, 0.9, "Masked softmax\nπ(job | s)", ORANGE)
+_box(9.8, 1.8, 2.2, 0.9, "PPO update\nclip · GAE · entropy", YELLOW)
+_box(3.0, 0.15, 5.6, 1.0, "JSSP environment (Gymnasium)", INK2,
+     "earliest feasible start · add machine edge · reward = decrease of max C_LB")
+for a in [(2.2, 2.95, 2.65, 2.95), (4.55, 3.15, 5.0, 3.6), (4.55, 2.75, 5.0, 2.25), (6.9, 3.6, 7.35, 3.6),
+          (6.9, 2.25, 7.35, 3.3), (6.9, 2.25, 7.35, 2.25), (9.35, 3.6, 9.8, 3.6), (9.35, 2.25, 9.8, 2.25),
+          (10.9, 3.15, 10.9, 2.7)]:
+    _arrow(*a)
+ax.plot([12.0, 12.15], [3.6, 3.6], color=ORANGE, lw=1.5)
+_arrow(12.15, 3.6, 8.6, 0.65, ORANGE, "angle,angleA=90,angleB=0,rad=10")
+ax.text(10.4, 0.85, "action: job j", fontsize=9, color=INK2)
+_arrow(3.0, 0.65, 1.15, 2.3, BLUE, "angle,angleA=180,angleB=90,rad=10")
+ax.text(1.3, 1.45, "next state s_{t+1}\n(graph changes)", fontsize=9, color=INK2)
+ax.text(6.1, 4.6, "Proposed GIN + PPO dispatching policy", ha="center", fontsize=12, fontweight="bold", color=INK)
+fig.savefig(FIG / "fig_architecture.png")
+plt.show()
 
 # %% [markdown]
 # ## 5. Training and evaluation code
@@ -232,14 +292,20 @@ CPSAT_LIMIT = {"6x6": 10, "10x10": 10, "15x15": 20, "20x15": 20, "Taillard 15x15
 if QUICK_MODE:
     CPSAT_LIMIT = {k: 2 for k in CPSAT_LIMIT}
 
+V2 = dict(use_job_feat=True, norm="instance")  # final features: instance-normalised + job features
 METHODS = {  # key -> (display name, training kind, policy constructor)
-    "GIN-PPO": ("GIN + PPO (proposed)", "ppo", lambda: GINPolicy()),
+    "GIN-PPO": ("GIN + PPO (proposed)", "ppo", lambda: GINPolicy(**V2)),
     "MLP-PPO": ("MLP + PPO (no GNN)", "ppo", lambda: MLPPolicy()),
-    "GIN-BC": ("GIN + BC (no RL)", "bc", lambda: GINPolicy()),
-    "GIN-PPO-noME": ("GIN + PPO w/o machine edges (ablation)", "ppo", lambda: GINPolicy(use_machine_edges=False)),
+    "GIN-BC": ("GIN + BC (no RL)", "bc", lambda: GINPolicy(**V2)),
+    "GIN-PPO-noME": ("GIN + PPO w/o machine edges", "ppo", lambda: GINPolicy(use_machine_edges=False, **V2)),
+    # first-iteration variants with fixed-scale features (kept: they document the generalisation failure)
+    "GIN-PPO-v1": ("GIN + PPO v1 (fixed-scale features)", "ppo", lambda: GINPolicy()),
+    "GIN-BC-v1": ("GIN + BC v1", "bc", lambda: GINPolicy()),
+    "GIN-PPO-noME-v1": ("GIN + PPO v1 w/o machine edges", "ppo", lambda: GINPolicy(use_machine_edges=False)),
 }
 COLOR = {"GIN-PPO": SERIES[0], "MLP-PPO": SERIES[1], "GIN-BC": SERIES[2], "GIN-PPO-noME": SERIES[3],
-         "SPT": SERIES[4], "MWKR": SERIES[5], "MOR": SERIES[6], "FIFO": SERIES[7], "CP-SAT": INK2}
+         "GIN-PPO-v1": SERIES[6], "MOR": SERIES[4], "MWKR": SERIES[5], "SPT": SERIES[7], "FIFO": INK2,
+         "CP-SAT": INK2}
 print(json.dumps(dataclasses.asdict(CFG), indent=1), "\nconfig hash:", CFG_HASH)
 print({k: len(v) for k, v in TEST_SETS.items()})
 
@@ -288,7 +354,10 @@ def get_trained(key, seed):
     policy = ctor()
     if stem.with_suffix(".pt").exists():
         policy.load_state_dict(torch.load(stem.with_suffix(".pt"), map_location=DEVICE))
-        return policy.to(DEVICE), json.loads(stem.with_suffix(".json").read_text())
+        meta = json.loads(stem.with_suffix(".json").read_text())
+        print(f"  loaded {key} seed {seed} (trained in {meta['train_seconds'] / 60:.1f} min on {meta['device']}, "
+              f"best val makespan {min(h['val_makespan'] for h in meta['history']):.1f})")
+        return policy.to(DEVICE), meta
     t0 = time.time()
     trainer = train_ppo if kind == "ppo" else train_bc
     hist = trainer(policy, CFG, seed=seed, val_insts=VAL, device=DEVICE)
@@ -340,7 +409,8 @@ def evaluation_table():
 RAW = evaluation_table()
 RAW["gap"] = [100 * (m / REF[s][i] - 1) for s, i, m in zip(RAW["set"], RAW["instance"], RAW["makespan"])]
 SET_ORDER = list(TEST_SETS)
-METHOD_ORDER = ["GIN-PPO", "MLP-PPO", "GIN-BC", "GIN-PPO-noME", "FIFO", "SPT", "MWKR", "MOR", "RANDOM", "CP-SAT"]
+METHOD_ORDER = ["GIN-PPO", "MLP-PPO", "GIN-BC", "GIN-PPO-noME", "GIN-PPO-v1", "GIN-BC-v1", "GIN-PPO-noME-v1",
+                "FIFO", "SPT", "MWKR", "MOR", "RANDOM", "CP-SAT"]
 
 
 def summarize(raw):
@@ -389,7 +459,8 @@ def paired(set_name, other):
 
 best_rule = {s: SUMMARY[(SUMMARY.set == s) & SUMMARY.method.isin(RULES)].sort_values("gap_mean").method.iloc[0]
              for s in SET_ORDER}
-STATS = pd.DataFrame([paired(s, o) for s in SET_ORDER for o in (best_rule[s], "MLP-PPO", "GIN-BC", "GIN-PPO-noME")])
+STATS = pd.DataFrame([paired(s, o) for s in SET_ORDER
+                      for o in (best_rule[s], "MLP-PPO", "GIN-BC", "GIN-PPO-noME", "GIN-PPO-v1")])
 STATS.to_csv(RES / "paired_tests.csv", index=False)
 STATS.round(4)
 
@@ -455,7 +526,7 @@ ROB_TABLE
 # %%
 # Learning curves (validation makespan on 6x6, mean ± std over seeds)
 fig, ax = plt.subplots(figsize=(7, 4))
-for key in ("GIN-PPO", "MLP-PPO", "GIN-PPO-noME"):
+for key in ("GIN-PPO", "MLP-PPO", "GIN-PPO-noME", "GIN-PPO-v1"):
     curves = [pd.DataFrame(META[key, s]["history"]) for s in SEEDS]
     it = curves[0]["iter"].to_numpy() * CFG.n_envs
     vals = np.stack([c["val_makespan"].to_numpy() for c in curves])
@@ -473,7 +544,7 @@ fig.savefig(FIG / "fig_learning_curves.png"); plt.show()
 
 # %%
 # Optimality gap by test-set size
-show = ["GIN-PPO", "MLP-PPO", "GIN-BC", "GIN-PPO-noME", "SPT", "MWKR", "MOR"]
+show = ["GIN-PPO", "MLP-PPO", "GIN-BC", "GIN-PPO-noME", "GIN-PPO-v1", "MWKR", "MOR"]
 fig, ax = plt.subplots(figsize=(9, 4.2))
 w = 0.8 / len(show)
 x = np.arange(len(SET_ORDER))
@@ -490,7 +561,7 @@ fig.savefig(FIG / "fig_gap_by_size.png"); plt.show()
 # %%
 # Robustness plot
 fig, ax = plt.subplots(figsize=(6.5, 4))
-for key in ("GIN-PPO", "MLP-PPO", "GIN-BC", "SPT", "MWKR", "MOR"):
+for key in ("GIN-PPO", "MLP-PPO", "GIN-BC", "GIN-PPO-noME", "SPT", "MWKR", "MOR"):
     d = ROB_SUMMARY[ROB_SUMMARY.method == key]
     ax.errorbar(d.k, d["mean"], yerr=d["std"], color=COLOR[key], lw=2, marker="o", ms=6, capsize=3,
                 label=METHODS[key][0] if key in METHODS else key)
@@ -530,7 +601,34 @@ axes[0].legend(handles=[Patch(color=SERIES[j], label=f"Job {j}") for j in range(
 fig.savefig(FIG / "fig_gantt.png"); plt.show()
 
 # %% [markdown]
-# ## 11. Reproducibility record
+# ## 11. Key findings & discussion
+# The table below is computed from the results above (optimality gap in %, mean over seeds; lower is better).
+
+# %%
+def _gap(s, m):
+    r = SUMMARY[(SUMMARY.set == s) & (SUMMARY.method == m)].iloc[0]
+    return r.gap_mean
+
+
+HEADLINE = pd.DataFrame([{
+    "test set": s,
+    "GIN + PPO (proposed)": round(_gap(s, "GIN-PPO"), 1),
+    "MLP + PPO": round(_gap(s, "MLP-PPO"), 1),
+    "GIN + BC": round(_gap(s, "GIN-BC"), 1),
+    "w/o machine edges": round(_gap(s, "GIN-PPO-noME"), 1),
+    "v1 (fixed-scale)": round(_gap(s, "GIN-PPO-v1"), 1),
+    f"best rule": f"{_gap(s, best_rule[s]):.1f} ({best_rule[s]})",
+    "GIN+PPO ms/inst": round(SUMMARY[(SUMMARY.set == s) & (SUMMARY.method == 'GIN-PPO')].ms_per_inst.iloc[0], 1),
+    "CP-SAT s/inst": round(CPSAT[s].seconds.mean(), 1),
+} for s in SET_ORDER]).set_index("test set")
+HEADLINE.to_csv(RES / "headline.csv")
+HEADLINE
+
+# %% [markdown]
+# DISCUSSION_PLACEHOLDER
+
+# %% [markdown]
+# ## 12. Reproducibility record
 
 # %%
 import platform, sys

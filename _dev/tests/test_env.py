@@ -103,3 +103,25 @@ def test_checker_rejects_overlap():
     assert not check_schedule(dur, mch, np.array([[0], [3]]))
     assert check_schedule(dur, mch, np.array([[0], [5]]))
     assert not check_schedule(dur, mch, np.array([[0], [5]]), [(0, 6, 8)])
+
+
+def test_instance_normalised_features_are_scale_invariant():
+    dur, mch = make_set(6, 6, 1, seed=4)[0]
+    a, b = JSSPEnv(norm="instance"), JSSPEnv(norm="instance")
+    oa, _ = a.reset(options=dict(instance=(dur, mch)))
+    ob, _ = b.reset(options=dict(instance=(dur * 3, mch)))
+    assert np.allclose(oa["feat"][:, 0], ob["feat"][:, 0])        # completion-time bounds, relative
+    assert np.allclose(oa["job_feat"][:, 0], ob["job_feat"][:, 0])  # remaining work, relative
+    assert oa["feat"][:, 0].max() <= 1.0 + 1e-6                     # bounded by the instance lower bound at t=0
+
+
+def test_instance_normalised_features_stay_bounded_on_large_instances():
+    env = JSSPEnv(norm="instance")
+    obs, _ = env.reset(options=dict(instance=make_set(20, 15, 1, seed=8)[0]))
+    assert obs["feat"][:, 0].max() <= 1.0 + 1e-6
+    inst = make_set(20, 15, 1, seed=8)[0]
+    fixed, rel = JSSPEnv(), JSSPEnv(norm="instance")
+    _run_random(fixed, inst, np.random.default_rng(0))
+    _run_random(rel, inst, np.random.default_rng(0))
+    assert fixed._obs()["feat"][:, 0].max() > 1.2                   # fixed /1000 scale drifts with instance size
+    assert rel._obs()["feat"][:, 0].max() == fixed.makespan / rel.t_scale  # relative to the instance bound

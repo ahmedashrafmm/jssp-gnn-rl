@@ -1,0 +1,53 @@
+{
+ "python": "3.14.10",
+ "platform": "Linux-7.3.4-200.fc44.x86_64-x86_64-with-glibc2.43",
+ "torch": "2.13.0+cu130",
+ "cuda": "13.0",
+ "gpu": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+ "numpy": "2.5.1",
+ "pandas": "3.0.3",
+ "quick_mode": false,
+ "seeds": [
+  0,
+  1,
+  2,
+  3,
+  4
+ ],
+ "config": {
+  "n_j": 6,
+  "n_m": 6,
+  "iters": 2000,
+  "n_envs": 32,
+  "lr": 0.0003,
+  "epochs": 4,
+  "minibatch": 1024,
+  "clip": 0.2,
+  "ent_coef": 0.01,
+  "vf_coef": 0.5,
+  "gamma": 1.0,
+  "lam": 0.95,
+  "reward_scale": 0.01,
+  "grad_clip": 0.5,
+  "eval_every": 25,
+  "bc_instances": 2000,
+  "bc_epochs": 30,
+  "bc_batch": 256,
+  "bc_time_limit": 5.0
+ },
+ "config_hash": "b0d7ea27",
+ "test_sets": {
+  "6x6": 100,
+  "10x10": 100,
+  "15x15": 50,
+  "20x15": 50,
+  "Taillard 15x15": 10
+ },
+ "cpsat_limits": {
+  "6x6": 10,
+  "10x10": 10,
+  "15x15": 20,
+  "20x15": 20,
+  "Taillard 15x15": 60
+ }
+}

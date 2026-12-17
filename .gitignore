@@ -6,3 +6,5 @@ __pycache__/
 _quick/
 _dev/flat.py
 .pytest_cache/
+*.log
+results/_run1/

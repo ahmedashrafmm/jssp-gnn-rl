@@ -70,3 +70,11 @@ def test_short_bc_run_beats_random_rule():
     ms, _ = evaluate(pol, val, DEV)
     rand = np.mean([run_rule("RANDOM", i)[0] for i in val])
     assert ms.mean() < rand
+
+
+def test_gin_with_job_features_and_instance_norm_runs_on_any_size():
+    pol = GINPolicy(use_job_feat=True, norm="instance")
+    assert pol.norm == "instance"
+    for n in [(6, 6), (20, 15)]:
+        ms, _ = evaluate(pol, make_set(*n, 2, seed=1), DEV)
+        assert ms.shape == (2,) and (ms > 0).all()

@@ -39,6 +39,11 @@ class TrainConfig:
     bc_time_limit: float = 5.0
 
 
+def make_env(policy):
+    """Environment matching the policy's graph (machine edges) and feature normalisation."""
+    return JSSPEnv(policy.use_machine_edges, norm=getattr(policy, "norm", "fixed"))
+
+
 @torch.no_grad()
 def evaluate(policy, insts, device, breakdowns=None, return_starts=False, chunk=100):
     """Greedy rollout of `policy` on same-size instances. Returns (makespans, seconds per instance[, starts])."""
@@ -47,7 +52,7 @@ def evaluate(policy, insts, device, breakdowns=None, return_starts=False, chunk=
     ms, starts = [], []
     t0 = time.perf_counter()
     for c in range(0, len(insts), chunk):
-        envs = [JSSPEnv(policy.use_machine_edges) for _ in insts[c:c + chunk]]
+        envs = [make_env(policy) for _ in insts[c:c + chunk]]
         obs = [e.reset(options=dict(instance=i, breakdowns=bd))[0]
                for e, i, bd in zip(envs, insts[c:c + chunk], breakdowns[c:c + chunk])]
         for _ in range(envs[0].n_j * envs[0].n_m):
@@ -73,7 +78,7 @@ def train_ppo(policy, cfg, seed, val_insts, device, log=None):
     policy.to(device)
     opt = torch.optim.Adam(policy.parameters(), lr=cfg.lr)
     n_steps = cfg.n_j * cfg.n_m
-    envs = [JSSPEnv(policy.use_machine_edges) for _ in range(cfg.n_envs)]
+    envs = [make_env(policy) for _ in range(cfg.n_envs)]
     best, best_state, hist, t_start = np.inf, None, [], time.perf_counter()
     for it in range(1, cfg.iters + 1):
         policy.train()
@@ -131,7 +136,7 @@ def train_bc(policy, cfg, seed, val_insts, device, log=None):
     """Behaviour cloning: imitate the dispatch order of CP-SAT solutions (supervised, no RL)."""
     torch.manual_seed(seed)
     rng = np.random.default_rng(2_000_000 + 100_000 * seed)
-    env = JSSPEnv(policy.use_machine_edges)
+    env = make_env(policy)
     obs_buf, act_buf, t_start = [], [], time.perf_counter()
     for _ in range(cfg.bc_instances):
         inst = gen_instance(cfg.n_j, cfg.n_m, rng)

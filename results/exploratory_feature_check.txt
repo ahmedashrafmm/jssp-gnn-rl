@@ -1,0 +1,24 @@
+# Exploratory feature check (seed 0, 800 PPO iterations, script: _dev/exploratory/feature_check.py)
+# Mean makespan; val = 100 validation 6x6; test sets as in the notebook (10x10: 100, 15x15/20x15: 50 instances)
+A_norm 100 575.4
+A_norm 200 555.6
+A_norm 300 557.0
+A_norm 400 564.2
+A_norm 500 550.4
+A_norm 600 544.5
+A_norm 700 544.6
+A_norm 800 540.9
+A_norm (10, 10) 1026.11
+A_norm (15, 15) 1802.5
+A_norm (20, 15) 2221.34
+B_norm_jf 100 551.1
+B_norm_jf 200 549.6
+B_norm_jf 300 541.4
+B_norm_jf 400 537.8
+B_norm_jf 500 551.5
+B_norm_jf 600 542.8
+B_norm_jf 700 533.0
+B_norm_jf 800 539.2
+B_norm_jf (10, 10) 946.65
+B_norm_jf (15, 15) 1490.02
+B_norm_jf (20, 15) 1777.06

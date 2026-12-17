@@ -46,8 +46,12 @@ class JSSPEnv(gym.Env):
 
     metadata = {"render_modes": []}
 
-    def __init__(self, machine_edges=True):
-        self.machine_edges = machine_edges
+    def __init__(self, machine_edges=True, norm="fixed"):
+        """norm="fixed": times divided by the constant LB_SCALE (L2D-style);
+        norm="instance": times divided by the instance's trivial makespan lower bound (max job / machine load),
+        durations by the instance's largest duration -> features are scale- and size-invariant."""
+        assert norm in ("fixed", "instance")
+        self.machine_edges, self.norm = machine_edges, norm
 
     # ------------------------------------------------------------------ gym API
     def reset(self, seed=None, options=None):
@@ -70,6 +74,12 @@ class JSSPEnv(gym.Env):
         ids = np.arange(n).reshape(self.n_j, self.n_m)
         a, b = ids[:, :-1].ravel(), ids[:, 1:].ravel()
         self.adj[a, b] = self.adj[b, a] = 1.0
+        if self.norm == "fixed":
+            self.t_scale, self.d_scale = LB_SCALE, DUR_SCALE
+        else:
+            loads = np.bincount(self.mch.ravel(), weights=self.dur.ravel(), minlength=self.n_m)
+            self.t_scale = float(max(self.dur.sum(1).max(), loads.max()))
+            self.d_scale = float(self.dur.max())
         self.lb = np.zeros((self.n_j, self.n_m), dtype=np.float64)
         self._update_lb()
         self.lb_max = self.lb.max()
@@ -121,10 +131,10 @@ class JSSPEnv(gym.Env):
 
     def _obs(self):
         done_flag = (self.start >= 0).astype(np.float32)
-        feat = np.stack([self.lb / LB_SCALE, done_flag, self.dur / DUR_SCALE], -1).reshape(-1, 3)
+        feat = np.stack([self.lb / self.t_scale, done_flag, self.dur / self.d_scale], -1).reshape(-1, 3)
         remaining = self.n_m - self.next_op
         rem_work = np.array([self.dur[j, self.next_op[j]:].sum() for j in range(self.n_j)])
-        job_feat = np.stack([rem_work / LB_SCALE, remaining / self.n_m], -1)
+        job_feat = np.stack([rem_work / self.t_scale, remaining / self.n_m], -1)
         cand = np.arange(self.n_j) * self.n_m + np.minimum(self.next_op, self.n_m - 1)
         return {
             "adj": self.adj,
