@@ -100,7 +100,7 @@ def card(slide, x, y, w, h, fill=CARD):
 
 
 def title(slide, t, sub=None):
-    text(slide, Inches(0.6), Inches(0.45), Inches(12.1), Inches(0.8), t, size=34, bold=True, font=HEAD, color=NAVY)
+    text(slide, Inches(0.6), Inches(0.45), Inches(12.1), Inches(0.8), t, size=28, bold=True, font=HEAD, color=NAVY)
     if sub:
         text(slide, Inches(0.6), Inches(1.2), Inches(12.1), Inches(0.5), sub, size=16, color=INK2)
 

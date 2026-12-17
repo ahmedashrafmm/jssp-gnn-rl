@@ -62,7 +62,7 @@ def NARRATIVE(R):
               "RQ4 — How robust are the learned policies to machine-unavailability windows that were never seen during training, and what does each method cost in run time?"]),
           ("p", "**Scope.** Deterministic processing times and the makespan objective; dynamic disruption is studied as "
                 "machine-unavailability windows at test time. Flexible job shops, stochastic durations, due-date objectives "
-                "and online job arrivals are out of scope (Section 9). We do not claim the GIN + PPO combination as a new "
+                "and online job arrivals are out of scope (Section 7). We do not claim the GIN + PPO combination as a new "
                 "method — it follows Zhang et al. [7]. The contribution of this project is a clean, from-scratch, fully "
                 "reproducible implementation and a controlled study: a GNN-without-RL baseline trained on optimal schedules, a "
                 "machine-edge ablation, rules applied in the standard Giffler–Thompson manner, statistical testing over five "
@@ -187,19 +187,24 @@ def NARRATIVE(R):
           ("bullets", [
               f"**Hardware/software.** {hw} (6 GB) with CUDA {env.get('cuda')}, 12-thread Intel CPU, 7.6 GB RAM; Python {env['python']}, PyTorch {env['torch']}, PyTorch Geometric 2.8.1, Gymnasium 1.4.0, OR-Tools 9.15, NumPy {env['numpy']}, pandas {env['pandas']}.",
               f"**Seeds.** Every learned method is trained with {len(env['seeds'])} independent seeds ({', '.join(map(str, env['seeds']))}); seeds control network initialisation, training instances and sampling.",
-              "**Budgets.** All PPO methods use the same number of iterations, environments and updates; the hyper-parameters were tuned lightly for GIN + PPO on the validation set (2 vs. 3 GIN layers, learning rate 3·10⁻⁴ vs. 10⁻⁴, single seed) and then used unchanged for the MLP and ablation variants. BC uses its own budget (2 000 solved instances, 30 epochs).",
+              "**Budgets.** All PPO methods use the same number of iterations, environments and updates; the hyper-parameters were tuned lightly for GIN + PPO on the validation set (2 vs. 3 GIN layers, learning rate 3·10⁻⁴ vs. 10⁻⁴, single seed) and then used unchanged for the MLP and ablation variants. The feature design was revised once after the first full run (v1 → final, Section 6.2); both versions are reported. BC uses its own budget (2 000 solved instances, 30 epochs).",
               "**Metrics.** Makespan; optimality gap 100·(C_max/C_ref − 1) where C_ref is the CP-SAT schedule (proven optimal on all 6×6 and 10×10 test instances, best found within 20 s on 15×15/20×15) or the known optimum for Taillard; wall-clock time per instance; training time.",
               "**Statistics.** For each learned method the mean gap is computed per seed and reported as mean ± standard deviation across seeds. Paired two-sided Wilcoxon signed-rank tests compare GIN + PPO (makespan averaged over seeds) with each alternative on the same instances; win rates are also reported.",
               f"**CP-SAT limits.** {', '.join(f'{k}: {v} s' for k, v in env['cpsat_limits'].items())}, 8 worker threads."])]
     B += results_blocks(R)
     B += discussion_blocks(R)
     B += conclusion_blocks(R)
-    B += [("h1", "11. References"), ("refs", REFS),
+    B += [("h1", "9. References"), ("refs", REFS),
+          ("h1", "Appendix B. First-iteration (v1) variants"),
+          ("p", "All runs are reported. The v1 models use fixed-scale features (times / 1000) and no job-level features."),
+          ("table", ["Method"] + [s.replace("Taillard 15x15", "Taillard") for s in SETS],
+           [[NAMES[m]] + [R.gap(s, m) for s in SETS] for m in ["GIN-PPO-v1", "GIN-BC-v1", "GIN-PPO-noME-v1"]],
+           "Optimality gap (%) of the v1 variants, mean ± std over 5 seeds.", [2.3] + [0.83] * 5, (), 8.5),
           ("h1", "Appendix A. Reproducibility details"),
           ("bullets", [
               "Repository: https://github.com/ahmedashrafmm/jssp-gnn-rl — the single notebook `JSSP_GNN_RL.ipynb` (saved with outputs) reproduces every table and figure; `README.md` gives the exact commands.",
               f"Configuration hash {env['config_hash']}; full configuration and library versions in `results/environment.json`; raw per-instance results in `results/eval_raw_{env['config_hash']}.csv`.",
               "Trained models for all methods and seeds are in `checkpoints/`; re-running the notebook re-uses them (delete the folder to retrain).",
-              "Unit tests (24) in `_dev/tests` check simulator feasibility, the Taillard generator, reward telescoping, rule and solver correctness, action masking, size-agnostic inference and learning progress.",
+              "Unit tests (27) in `_dev/tests` check simulator feasibility, the Taillard generator, reward telescoping, rule and solver correctness, action masking, size-agnostic inference and learning progress.",
               "AI assistance: the implementation, experiments and this report were produced with the help of an AI coding assistant (Anthropic Claude via Claude Code); the team reviewed the work and is responsible for it. Libraries used: PyTorch, PyTorch Geometric, Gymnasium, OR-Tools, NumPy, pandas, SciPy, Matplotlib. No pretrained models or third-party code were reused."])]
     return B
