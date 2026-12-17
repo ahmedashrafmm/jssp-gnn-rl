@@ -1,0 +1,8 @@
+.venv/
+.superpowers/
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+_quick/
+_dev/flat.py
+.pytest_cache/
