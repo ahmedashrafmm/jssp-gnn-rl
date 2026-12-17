@@ -19,7 +19,7 @@ class TrainConfig:
     n_j: int = 6
     n_m: int = 6
     # PPO
-    iters: int = 1000
+    iters: int = 2000
     n_envs: int = 32
     lr: float = 3e-4
     epochs: int = 4

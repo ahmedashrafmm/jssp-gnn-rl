@@ -140,15 +140,16 @@ def draw_disjunctive_graph(inst, n_steps, rng_seed=0, ax=None):
         j, k = divmod(op, M)
         done = env.start[j, k] >= 0
         ax.scatter(x, y, s=650, color=SERIES[0] if done else "white", edgecolors=SERIES[0], lw=2, zorder=3)
-        ax.text(x, y + 0.06, f"M{env.mch[j, k]}", ha="center", va="center", fontsize=8,
+        ax.text(x, y, f"M{env.mch[j, k]}", ha="center", va="center", fontsize=8,
                 color="white" if done else INK, zorder=4, fontweight="bold")
-        ax.text(x, y - 0.5, f"p={env.dur[j, k]}", ha="center", fontsize=7, color=INK2)
+        ax.text(x + 0.32, y + 0.3, f"p={env.dur[j, k]}", ha="left", fontsize=7, color=INK2)
     for j in range(J):
         ax.text(-1.1, -j * 1.2, f"Job {j}", ha="right", va="center", color=INK)
     ax.plot([], [], color=INK2, lw=1.4, label="precedence edge (same job)")
     ax.plot([], [], color=SERIES[1], lw=1.4, ls="--", label="machine edge (scheduled order)")
     ax.scatter([], [], s=80, color=SERIES[0], label="scheduled operation")
     ax.scatter([], [], s=80, color="white", edgecolors=SERIES[0], label="unscheduled operation")
+    ax.set_ylim(-(J - 1) * 1.2 - 0.6, 0.7)
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.02), ncol=2)
     return env
 
@@ -180,7 +181,7 @@ print("baseline checks passed")
 
 # %% [markdown]
 # ## 4. Models
-# **Proposed — GIN + PPO.** Two Graph Isomorphism Network layers (`DenseGINConv` from PyTorch Geometric, sum
+# **Proposed — GIN + PPO.** Three Graph Isomorphism Network layers (`DenseGINConv` from PyTorch Geometric, sum
 # aggregation, learnable $\epsilon$, hidden size 64) embed every operation:
 # $h_v^{(l+1)} = \mathrm{ReLU}\big(\mathrm{MLP}^{(l)}((1+\epsilon^{(l)})h_v^{(l)} + \sum_{u\in\mathcal N(v)} h_u^{(l)})\big)$.
 # The graph embedding $g$ is the mean of the node embeddings. The **actor** scores each candidate operation $v$ with
@@ -523,9 +524,9 @@ for ax, (s, t) in zip(axes, [(rule_start, f"Best rule ({rule6})"), (gin_start, "
                              (cp_start, "CP-SAT (optimal)")]):
     gantt(ax, g_inst, s, t)
 axes[-1].set_xlabel("time")
-for j in range(g_inst[0].shape[0]):
-    axes[0].barh([], [], color=SERIES[j], label=f"Job {j}")
-axes[0].legend(ncol=6, fontsize=8, loc="lower center", bbox_to_anchor=(0.5, 1.18))
+from matplotlib.patches import Patch
+axes[0].legend(handles=[Patch(color=SERIES[j], label=f"Job {j}") for j in range(g_inst[0].shape[0])],
+               ncol=6, fontsize=8, loc="lower center", bbox_to_anchor=(0.5, 1.18))
 fig.savefig(FIG / "fig_gantt.png"); plt.show()
 
 # %% [markdown]

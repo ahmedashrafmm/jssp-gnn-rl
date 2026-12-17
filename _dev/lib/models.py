@@ -23,7 +23,7 @@ def _masked(logits, mask):
 class GINPolicy(nn.Module):
     """Graph Isomorphism Network encoder + actor over candidate operations + critic on the graph embedding."""
 
-    def __init__(self, in_dim=3, hidden=64, layers=2, use_machine_edges=True):
+    def __init__(self, in_dim=3, hidden=64, layers=3, use_machine_edges=True):
         super().__init__()
         self.use_machine_edges = use_machine_edges
         dims = [in_dim] + [hidden] * layers
