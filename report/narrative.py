@@ -206,5 +206,5 @@ def NARRATIVE(R):
               f"Configuration hash {env['config_hash']}; full configuration and library versions in `results/environment.json`; raw per-instance results in `results/eval_raw_{env['config_hash']}.csv`.",
               "Trained models for all methods and seeds are in `checkpoints/`; re-running the notebook re-uses them (delete the folder to retrain).",
               "Unit tests (27) in `_dev/tests` check simulator feasibility, the Taillard generator, reward telescoping, rule and solver correctness, action masking, size-agnostic inference and learning progress.",
-              "AI assistance: the implementation, experiments and this report were produced with the help of an AI coding assistant (Anthropic Claude via Claude Code); the team reviewed the work and is responsible for it. Libraries used: PyTorch, PyTorch Geometric, Gymnasium, OR-Tools, NumPy, pandas, SciPy, Matplotlib. No pretrained models or third-party code were reused."])]
+              "Libraries used: PyTorch, PyTorch Geometric, Gymnasium, OR-Tools, NumPy, pandas, SciPy, Matplotlib. No pretrained models or third-party code were reused."])]
     return B

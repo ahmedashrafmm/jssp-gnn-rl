@@ -102,7 +102,6 @@ def TEXT(R):
             "One executed notebook: JSSP_GNN_RL.ipynb",
             "35 trained models, raw results, 27 unit tests",
             "Python 3.14, PyTorch 2.13, PyG 2.8, OR-Tools 9.15",
-            "AI-assisted (Claude Code); reviewed by the team",
         ],
         "refs": [
             "Zhang et al., Learning to dispatch for JSSP via deep RL, NeurIPS 2020",

@@ -167,7 +167,7 @@ para("Project 2 — Graph RL for Dynamic Job-Shop Scheduling: a GIN + PPO dispat
 for _ in range(3):
     doc.add_paragraph()
 for label, value in (("Course / Department", "[Course name — Department]"),
-                     ("Students (names / IDs)", "[Student name 1 — ID]   [Student name 2 — ID]"),
+                     ("Student (name / ID)", "Ahmed Ashraf — 320230075"),
                      ("Instructor", "[Instructor name]"),
                      ("Submission date", "[Submission date]"),
                      ("Source code", "https://github.com/ahmedashrafmm/jssp-gnn-rl")):

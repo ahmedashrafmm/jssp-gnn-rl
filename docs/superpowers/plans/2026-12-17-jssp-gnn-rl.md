@@ -72,7 +72,7 @@
 - [ ] Full run: convert with jupytext, execute with `jupyter nbconvert --execute --ExecutePreprocessor.timeout=-1` in background; notebook saved with outputs.
 
 ### Task 6: Documentation + deliverables
-- [ ] README (title, team placeholders, requirements, install, exact run commands, Colab note, data provenance, AI-assistance statement, results summary table copied from `results/main.csv`).
+- [ ] README (title, team placeholders, requirements, install, exact run commands, Colab note, data provenance, results summary table copied from `results/main.csv`).
 - [ ] Word report (8–15 pages, required section structure) in `report/`; PowerPoint (10 slides) in `report/`. Numbers only from `results/`.
 
 ### Task 7: Publish

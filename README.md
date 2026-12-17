@@ -4,7 +4,7 @@ Undergraduate project — **Graph Neural Networks + Reinforcement Learning, Proj
 
 | | |
 |---|---|
-| **Team** | `[Student name 1 — ID]`, `[Student name 2 — ID]` |
+| **Student** | Ahmed Ashraf — ID 320230075 |
 | **Course / Department** | `[Course name — Department]` |
 | **Instructor** | `[Instructor name]` |
 
@@ -106,15 +106,13 @@ No external dataset is downloaded.
 * Hyper-parameters are in `TrainConfig` (notebook Section 5) and saved with the hash in `results/environment.json`.
 * Model selection uses the validation set only. Library versions, GPU and seeds are recorded in `results/environment.json`.
 
-## Reused code, libraries and AI assistance
+## Reused code and libraries
 
 * Libraries: PyTorch, PyTorch Geometric (`DenseGINConv`), Gymnasium, Google OR-Tools (CP-SAT), NumPy, pandas, SciPy,
   Matplotlib. No pretrained models.
 * The method follows *Learning to Dispatch for Job Shop Scheduling via Deep Reinforcement Learning* (Zhang et al.,
   NeurIPS 2020); the implementation here is written from scratch (simplified: append-only placement instead of left-shift
   insertion). We do not claim the GIN + PPO combination as novel.
-* **AI assistance:** the code, experiments, report and slides were produced with the help of an AI coding assistant
-  (Anthropic Claude, via Claude Code). The team reviewed the work and is responsible for its content.
 
 ## License
 

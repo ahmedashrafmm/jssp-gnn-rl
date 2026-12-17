@@ -149,7 +149,7 @@ text(s, Inches(0.8), Inches(3.2), Inches(11.5), Inches(0.9),
      size=20, color=RGBColor(0xCF, 0xD8, 0xE6))
 text(s, Inches(0.8), Inches(5.0), Inches(11.5), Inches(1.4),
      ["Project 2 — Graph RL for Dynamic Job-Shop Scheduling",
-      "[Student name 1 — ID]   ·   [Student name 2 — ID]   ·   [Course]   ·   [Instructor]"],
+      "Ahmed Ashraf — 320230075   ·   [Course]   ·   [Instructor]"],
      size=16, color=AMBER)
 
 # 2 ---------------------------------------------------------------- problem
