@@ -3,11 +3,24 @@ import time
 import numpy as np
 from ortools.sat.python import cp_model
 
-from .env import JSSPEnv  # nb:skip
+from .env import JSSPEnv, earliest_start  # nb:skip
+
+
+def gt_conflict_set(env):
+    """Giffler-Thompson conflict set: find the candidate operation with the earliest possible completion
+    time C* (on machine m*); return the jobs whose next operation uses m* and could start before C*.
+    Restricting a priority rule to this set yields active schedules (the standard way rules are applied)."""
+    valid = np.flatnonzero(env.next_op < env.n_m)
+    nxt = env.next_op[valid]
+    mch, dur = env.mch[valid, nxt], env.dur[valid, nxt]
+    est = np.array([earliest_start(env.windows[m], max(env.job_ready[j], env.mach_ready[m]), d)
+                    for j, m, d in zip(valid, mch, dur)])
+    i = np.argmin(est + dur)
+    return valid[(mch == mch[i]) & (est < est[i] + dur[i])]
 
 
 def _rule_action(name, env, rng):
-    valid = np.flatnonzero(env.next_op < env.n_m)
+    valid = gt_conflict_set(env)
     nxt = env.next_op[valid]
     if name == "FIFO":    # earliest-available operation first
         key = np.maximum(env.job_ready[valid], env.mach_ready[env.mch[valid, nxt]])

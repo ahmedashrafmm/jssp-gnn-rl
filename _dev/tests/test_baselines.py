@@ -14,6 +14,24 @@ def test_rules_give_valid_schedules():
             assert ms == env.makespan and secs >= 0
 
 
+def test_gt_conflict_set_restricts_to_machine_freeing_first():
+    from lib.baselines import gt_conflict_set
+    env = JSSPEnv()
+    inst = (np.array([[10, 5], [1, 1]]), np.array([[0, 1], [1, 0]]))
+    env.reset(options=dict(instance=inst))
+    assert gt_conflict_set(env).tolist() == [1]      # job1 finishes first on M1 -> only it competes
+    env.step(1)
+    assert gt_conflict_set(env).tolist() == [0, 1]   # both next ops on M0 can start before t=2
+    assert run_rule("SPT", inst)[0] == 17            # SPT picks job1's 1-unit op first: M0 busy 1-2, job0 2-12-17
+
+
+def test_rules_are_not_worse_than_random_on_average():
+    insts = make_set(6, 6, 30, seed=21)
+    rand = np.mean([run_rule("RANDOM", i, seed=k)[0] for k, i in enumerate(insts)])
+    for name in ("FIFO", "MWKR", "MOR"):  # SPT targets flow time and is known to be weak for makespan
+        assert np.mean([run_rule(name, i)[0] for i in insts]) < rand
+
+
 def test_rules_differ():
     inst = make_set(10, 10, 1, seed=3)[0]
     results = {name: run_rule(name, inst)[0] for name in RULES}
